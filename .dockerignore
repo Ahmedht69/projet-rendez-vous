@@ -1,0 +1,14 @@
+.venv
+.git
+.github
+.taste-skill
+__pycache__
+*.pyc
+instance
+*.db
+tests
+k8s
+monitoring
+docs
+livrables
+.env

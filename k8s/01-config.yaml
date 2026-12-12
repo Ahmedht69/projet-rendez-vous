@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: planirdv-config
+  namespace: planirdv
+data:
+  APP_ENV: kubernetes
+  DONNEES_DEMO: "true"
+  SIMULATION_ACTIVE: "false"
+  LOG_LEVEL: INFO
+  TZ: Africa/Casablanca
+  SMTP_HOTE: mailpit
+  SMTP_PORT: "1025"
+---
+# Valeurs d'exemple : à remplacer (ou à créer avec kubectl create secret) avant un vrai déploiement
+apiVersion: v1
+kind: Secret
+metadata:
+  name: planirdv-secret
+  namespace: planirdv
+type: Opaque
+stringData:
+  SECRET_KEY: change-moi
+  POSTGRES_PASSWORD: change-moi
+  DATABASE_URL: postgresql+psycopg2://planirdv:change-moi@postgres:5432/planirdv

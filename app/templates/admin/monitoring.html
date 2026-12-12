@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block titre %}Supervision{% endblock %}
+{% block contenu %}
+<div class="tete">
+  <div>
+    <p class="surtitre">Prometheus relève les métriques toutes les 5 s</p>
+    <h1>Supervision et alertes</h1>
+    <p class="sous">Prometheus collecte, Grafana affiche, Alertmanager envoie l'alerte par e-mail à Mailpit.</p>
+  </div>
+  <a class="btn" href="/metrics" target="_blank" rel="noopener">Ouvrir /metrics</a>
+</div>
+
+{% set descriptions = {
+  "Grafana": "Tableaux de bord : trafic, latence, rendez-vous",
+  "Prometheus": "Collecte des métriques et règles d'alerte",
+  "Alertmanager": "Regroupe les alertes et les envoie",
+  "Mailpit": "Boîte de test qui reçoit les e-mails",
+} %}
+<div class="outils" style="margin-top:32px">
+  {% for nom, url in LIENS_MONITORING.items() %}
+  <a class="outil" href="{{ url }}" target="_blank" rel="noopener">
+    <b>{{ nom }}</b>
+    <span>{{ descriptions[nom] }}</span>
+    <em>{{ url|replace("http://", "") }}</em>
+  </a>
+  {% endfor %}
+</div>
+
+<div class="grille-admin bloc">
+  <div>
+    <div class="bloc-tete"><h2>Règles d'alerte</h2><span class="small muted">6 règles dans alertes.yml</span></div>
+    {% set regles = [
+      ("critique", "ApplicationIndisponible", "L'application ne répond plus depuis 30 s."),
+      ("critique", "BaseDeDonneesIndisponible", "PostgreSQL ne répond plus."),
+      ("critique", "TauxErreursEleve", "Plus de 5 % de réponses 5xx sur 2 min."),
+      ("avertissement", "LatenceElevee", "95 % des requêtes au-dessus de 1 s."),
+      ("avertissement", "EchecsConnexionNombreux", "Plus de 5 connexions échouées en 5 min."),
+      ("avertissement", "PicAnnulations", "Plus de 5 annulations en 10 min."),
+    ] %}
+    <ul class="regles">
+      {% for niveau, nom, detail in regles %}
+      <li><span class="niveau {{ niveau }}">{{ niveau|capitalize }}</span><div><b>{{ nom }}</b><p>{{ detail }}</p></div></li>
+      {% endfor %}
+    </ul>
+  </div>
+  <div>
+    <div class="bloc-tete"><h2>Déclencher une alerte</h2></div>
+    <p class="muted" style="margin:16px 0 20px">Ces routes provoquent exprès une erreur ou une lenteur. Elles répondent seulement si <code>SIMULATION_ACTIVE=true</code>.</p>
+    <div class="filtres" style="flex-wrap:wrap">
+      <a class="btn btn--petit" href="/simulation/erreur" target="_blank" rel="noopener">Provoquer une erreur 500</a>
+      <a class="btn btn--petit" href="/simulation/lenteur?secondes=3" target="_blank" rel="noopener">Ralentir une réponse de 3 s</a>
+      <a class="btn btn--petit" href="/simulation/exception" target="_blank" rel="noopener">Lever une exception</a>
+    </div>
+    <p class="small muted" style="margin-top:20px">Charge continue : <code>python scripts/generer_trafic.py --erreurs</code></p>
+  </div>
+</div>
+{% endblock %}

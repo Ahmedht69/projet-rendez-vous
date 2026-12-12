@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_macros.html" import statut, jour_long, fleche %}
+{% block titre %}Mon carnet{% endblock %}
+{% block contenu %}
+<div class="tete">
+  <div>
+    <p class="surtitre">Bonjour {{ current_user.prenom }}</p>
+    <h1>Mon carnet</h1>
+    <p class="sous">{% if nb_a_venir %}{{ nb_a_venir }} rendez-vous à venir au cabinet.{% else %}Aucun rendez-vous à venir pour l'instant.{% endif %}</p>
+  </div>
+  <a class="btn btn--plein" href="{{ url_for('rdv.nouveau') }}">Prendre rendez-vous {{ fleche() }}</a>
+</div>
+
+{% if a_venir %}
+  {% for jour, rdvs in a_venir %}
+  <section class="jour" aria-label="{{ jour_long(jour) }}">
+    <h2 class="jour__date">{{ jour_long(jour) }}<small>{{ jour.year }}</small></h2>
+    <ul class="lignes">
+      {% for r in rdvs %}
+      <li class="ligne">
+        <span class="ligne__heure">{{ r.debut.strftime("%H:%M") }}<span>jusqu'à {{ r.fin.strftime("%H:%M") }}</span></span>
+        <div class="ligne__quoi">
+          <strong>{{ r.prestation.nom }}</strong>
+          <p>{{ r.praticien.nom }}, {{ r.praticien.specialite|lower }}</p>
+        </div>
+        {{ statut(r) }}
+        <form method="post" action="{{ url_for('rdv.annuler_rdv', rdv_id=r.id) }}"
+              onsubmit="return confirm('Annuler le rendez-vous du {{ jour_long(jour)|lower }} à {{ r.debut.strftime('%H:%M') }} ?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="lien-btn lien-btn--danger">Annuler</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+{% else %}
+  <div class="vide">
+    <p class="serif">La page de la semaine est encore blanche.</p>
+    <p class="muted">Choisissez un praticien et un créneau libre : le cabinet confirme par e-mail.</p>
+    <a class="btn btn--plein" href="{{ url_for('rdv.nouveau') }}">Prendre rendez-vous {{ fleche() }}</a>
+  </div>
+{% endif %}
+
+{% if historique %}
+<div class="bloc">
+  <div class="bloc-tete"><h2>Historique</h2><span class="muted small">Consultations passées et annulées</span></div>
+  {% for jour, rdvs in historique %}
+  <section class="jour passe" aria-label="{{ jour_long(jour) }}">
+    <h3 class="jour__date">{{ jour_long(jour) }}<small>{{ jour.year }}</small></h3>
+    <ul class="lignes">
+      {% for r in rdvs %}
+      <li class="ligne">
+        <span class="ligne__heure">{{ r.debut.strftime("%H:%M") }}</span>
+        <div class="ligne__quoi"><strong>{{ r.prestation.nom }}</strong><p>{{ r.praticien.nom }}</p></div>
+        {{ statut(r) }}
+        <span></span>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

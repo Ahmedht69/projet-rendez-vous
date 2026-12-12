@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "_macros.html" import statut as pastille, jour_court %}
+{% block titre %}Registre des rendez-vous{% endblock %}
+{% block contenu %}
+<div class="tete">
+  <div>
+    <p class="surtitre">{{ rendez_vous|length }} rendez-vous{% if statut or praticien_id %} avec ces filtres{% endif %}</p>
+    <h1>Registre</h1>
+  </div>
+  <form class="filtres" method="get" aria-label="Filtres">
+    <label class="sr-only" for="f-statut">Statut</label>
+    <select id="f-statut" name="statut" onchange="this.form.submit()">
+      <option value="">Tous les statuts</option>
+      {% for cle, libelle in statuts.items() %}
+      <option value="{{ cle }}" {{ 'selected' if statut == cle }}>{{ libelle }}</option>
+      {% endfor %}
+    </select>
+    <label class="sr-only" for="f-praticien">Praticien</label>
+    <select id="f-praticien" name="praticien_id" onchange="this.form.submit()">
+      <option value="">Tous les praticiens</option>
+      {% for p in praticiens %}
+      <option value="{{ p.id }}" {{ 'selected' if praticien_id == p.id }}>{{ p.nom }}</option>
+      {% endfor %}
+    </select>
+  </form>
+</div>
+
+{% if rendez_vous %}
+<table class="registre">
+  <thead><tr><th>N°</th><th>Jour et heure</th><th>Patient</th><th>Prestation</th><th>Praticien</th><th>Statut</th><th><span class="sr-only">Actions</span></th></tr></thead>
+  <tbody>
+  {% for r in rendez_vous %}
+    <tr>
+      <td class="num">{{ r.id }}</td>
+      <td style="white-space:nowrap">{{ jour_court(r.debut) }} {{ r.debut.year }}<small>{{ r.debut.strftime("%H:%M") }} – {{ r.fin.strftime("%H:%M") }}</small></td>
+      <td>{{ r.client.nom_complet }}<small>{{ r.client.email }}</small></td>
+      <td>{{ r.prestation.nom }}{% if r.motif %}<small>{{ r.motif }}</small>{% endif %}</td>
+      <td style="white-space:nowrap">{{ r.praticien.nom }}</td>
+      <td>{{ pastille(r) }}</td>
+      <td>
+        <div class="actions">
+        {% if r.est_actif %}
+          <form method="post" action="{{ url_for('admin.modifier_statut', rdv_id=r.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="statut" value="annule">
+            <button class="lien-btn lien-btn--danger">Annuler</button>
+          </form>
+          <form method="post" action="{{ url_for('admin.modifier_statut', rdv_id=r.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% if r.statut == "en_attente" %}
+            <input type="hidden" name="statut" value="confirme">
+            <button class="btn btn--plein btn--petit">Confirmer</button>
+            {% else %}
+            <input type="hidden" name="statut" value="termine">
+            <button class="btn btn--petit">Terminer</button>
+            {% endif %}
+          </form>
+        {% else %}
+          <span class="small muted">Clôturé</span>
+        {% endif %}
+        </div>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="vide">
+  <p class="serif">Aucune ligne pour ces filtres.</p>
+  <a class="btn" href="{{ url_for('admin.liste_rendez_vous') }}">Voir tout le registre</a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block titre %}Praticiens{% endblock %}
+{% block contenu %}
+<div class="tete">
+  <div>
+    <p class="surtitre">Seuls les praticiens actifs sont proposés aux patients</p>
+    <h1>Praticiens</h1>
+  </div>
+</div>
+<div class="grille-admin" style="margin-top:24px">
+  <table class="registre">
+    <thead><tr><th>Praticien</th><th>Rendez-vous</th><th>État</th><th><span class="sr-only">Action</span></th></tr></thead>
+    <tbody>
+    {% for p in praticiens %}
+      <tr>
+        <td><span class="serif" style="font-size:22px">{{ p.nom }}</span><small>{{ p.specialite }}</small></td>
+        <td>{{ p.rendez_vous.count() }}</td>
+        <td>{% if p.actif %}<span class="statut statut-confirme">Actif</span>{% else %}<span class="statut statut-termine">Inactif</span>{% endif %}</td>
+        <td>
+          <form class="actions" method="post" action="{{ url_for('admin.basculer_praticien', praticien_id=p.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn--petit">{{ "Retirer de l'agenda" if p.actif else "Remettre dans l'agenda" }}</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <form method="post" class="ticket" style="position:static">
+    <h2>Ajouter un praticien</h2>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="champ"><label for="nom">Nom</label><input id="nom" name="nom" autocomplete="off" required></div>
+    <div class="champ"><label for="specialite">Spécialité</label><input id="specialite" name="specialite" autocomplete="off" required></div>
+    <button class="btn btn--plein btn--large">Ajouter le praticien</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% from "_macros.html" import logo %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block titre %}{% endblock %} · {{ NOM_APP }}</title>
+  <meta name="theme-color" content="#f6f1e7">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Instrument+Sans:wdth,wght@75..100,400..600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="icon" href="{{ url_for('static', filename='img/logo.svg') }}" type="image/svg+xml">
+</head>
+<body>
+{% set ep = request.endpoint or "" %}
+<header class="barre-haut">
+  <div class="cadre">
+    <a class="skip-link" href="#contenu">Aller au contenu</a>
+    <a class="marque" href="{{ url_for('main.accueil') }}">{{ logo() }}PlaniRDV</a>
+    {% if current_user.is_authenticated %}
+    <nav class="onglets" aria-label="Navigation principale">
+      {% if current_user.est_admin %}
+        <a href="{{ url_for('admin.tableau_de_bord') }}" {% if ep == 'admin.tableau_de_bord' %}aria-current="page"{% endif %}>Semaine</a>
+        <a href="{{ url_for('admin.liste_rendez_vous') }}" {% if ep == 'admin.liste_rendez_vous' %}aria-current="page"{% endif %}>Registre</a>
+        <a href="{{ url_for('admin.praticiens') }}" {% if ep == 'admin.praticiens' %}aria-current="page"{% endif %}>Praticiens</a>
+        <a href="{{ url_for('admin.prestations') }}" {% if ep == 'admin.prestations' %}aria-current="page"{% endif %}>Prestations</a>
+        <a href="{{ url_for('admin.monitoring') }}" {% if ep == 'admin.monitoring' %}aria-current="page"{% endif %}>Supervision</a>
+      {% else %}
+        <a href="{{ url_for('rdv.mes_rendez_vous') }}" {% if ep == 'rdv.mes_rendez_vous' %}aria-current="page"{% endif %}>Mon carnet</a>
+        <a href="{{ url_for('rdv.nouveau') }}" {% if ep == 'rdv.nouveau' %}aria-current="page"{% endif %}>Prendre rendez-vous</a>
+      {% endif %}
+    </nav>
+    <div class="compte">
+      <div class="qui"><strong>{{ current_user.nom_complet }}</strong><span>{{ "Cabinet" if current_user.est_admin else "Patient" }}</span></div>
+      <form method="post" action="{{ url_for('auth.deconnexion') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn--petit">Se déconnecter</button>
+      </form>
+    </div>
+    {% else %}
+    <nav class="onglets" aria-label="Navigation principale"></nav>
+    <div class="compte">
+      {% if ep == 'auth.connexion' %}
+      <a class="btn btn--petit" href="{{ url_for('auth.inscription') }}">Créer un compte</a>
+      {% else %}
+      <a class="btn btn--petit" href="{{ url_for('auth.connexion') }}">Se connecter</a>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</header>
+<main id="contenu" class="{% block classe_main %}cadre page{% endblock %}">
+  {% block flash %}{% include "_flash.html" %}{% endblock %}
+  {% block contenu %}{% endblock %}
+</main>
+{% block scripts %}{% endblock %}
+</body>
+</html>

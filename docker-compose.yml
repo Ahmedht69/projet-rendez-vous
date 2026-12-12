@@ -1,0 +1,102 @@
+# Pile complète : application, base PostgreSQL, Prometheus, Alertmanager, Mailpit et Grafana.
+# Démarrage : docker compose up -d --build
+name: planirdv
+
+services:
+  app:
+    build: .
+    image: planirdv:latest
+    container_name: planirdv-app
+    ports:
+      - "5000:5000"
+    environment:
+      APP_ENV: docker
+      SECRET_KEY: ${SECRET_KEY:-change-moi-en-production}
+      DATABASE_URL: postgresql+psycopg2://planirdv:${POSTGRES_PASSWORD:-planirdv}@db:5432/planirdv
+      DONNEES_DEMO: "true"
+      SIMULATION_ACTIVE: "true"
+      SMTP_HOTE: mailpit
+      SMTP_PORT: "1025"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    container_name: planirdv-db
+    environment:
+      POSTGRES_DB: planirdv
+      POSTGRES_USER: planirdv
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-planirdv}
+    volumes:
+      - donnees-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U planirdv -d planirdv"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: planirdv-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+      - --web.enable-lifecycle
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus:ro
+      - donnees-prometheus:/prometheus
+    ports:
+      - "9090:9090"
+    depends_on:
+      - app
+      - alertmanager
+    restart: unless-stopped
+
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    container_name: planirdv-alertmanager
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+    volumes:
+      - ./monitoring/alertmanager:/etc/alertmanager:ro
+    ports:
+      - "9093:9093"
+    depends_on:
+      - mailpit
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: planirdv-mailpit
+    ports:
+      - "8025:8025"   # interface web
+      - "1025:1025"   # SMTP
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    container_name: planirdv-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_USERS_DEFAULT_LANGUAGE: fr-FR
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/planirdv.json
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
+      - donnees-grafana:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+
+volumes:
+  donnees-db:
+  donnees-prometheus:
+  donnees-grafana:

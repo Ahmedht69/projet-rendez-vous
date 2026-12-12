@@ -1,0 +1,38 @@
+# Alertmanager : regroupe les alertes et les envoie par e-mail (Mailpit en local)
+global:
+  smtp_smarthost: mailpit:1025
+  smtp_from: alertes@planirdv.local
+  smtp_require_tls: false
+
+route:
+  receiver: equipe-exploitation
+  group_by: [alertname, severite]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 1h
+  routes:
+    - matchers: [severite="critique"]
+      receiver: astreinte
+      group_wait: 5s
+      repeat_interval: 30m
+
+receivers:
+  - name: equipe-exploitation
+    email_configs:
+      - to: exploitation@planirdv.local
+        send_resolved: true
+        headers:
+          Subject: '[PlaniRDV] {{ .Status | toUpper }} : {{ .CommonLabels.alertname }}'
+
+  - name: astreinte
+    email_configs:
+      - to: astreinte@planirdv.local
+        send_resolved: true
+        headers:
+          Subject: '[PlaniRDV][CRITIQUE] {{ .Status | toUpper }} : {{ .CommonLabels.alertname }}'
+
+# Une alerte critique masque l'avertissement de même nom pendant qu'elle est active
+inhibit_rules:
+  - source_matchers: [severite="critique"]
+    target_matchers: [severite="avertissement"]
+    equal: [alertname]

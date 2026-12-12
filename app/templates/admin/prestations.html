@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block titre %}Prestations{% endblock %}
+{% block contenu %}
+<div class="tete">
+  <div>
+    <p class="surtitre">Durée et tarif de chaque type de consultation</p>
+    <h1>Prestations</h1>
+  </div>
+</div>
+<div class="grille-admin" style="margin-top:24px">
+  <table class="registre">
+    <thead><tr><th>Prestation</th><th>Durée</th><th>Tarif</th><th>État</th><th><span class="sr-only">Action</span></th></tr></thead>
+    <tbody>
+    {% for p in prestations %}
+      <tr>
+        <td>{{ p.nom }}{% if p.description %}<small>{{ p.description }}</small>{% endif %}</td>
+        <td style="white-space:nowrap">{{ p.duree_minutes }} min</td>
+        <td style="white-space:nowrap"><span class="serif" style="font-size:22px">{{ "%.0f"|format(p.prix) }}</span> DH</td>
+        <td>{% if p.active %}<span class="statut statut-confirme">Proposée</span>{% else %}<span class="statut statut-termine">Retirée</span>{% endif %}</td>
+        <td>
+          <form class="actions" method="post" action="{{ url_for('admin.basculer_prestation', prestation_id=p.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn--petit">{{ "Retirer" if p.active else "Proposer" }}</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <form method="post" class="ticket" style="position:static">
+    <h2>Nouvelle prestation</h2>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="champ"><label for="nom">Nom</label><input id="nom" name="nom" autocomplete="off" required></div>
+    <div class="champ"><label for="description">Description <span class="muted">(facultatif)</span></label><input id="description" name="description" autocomplete="off"></div>
+    <div class="deux">
+      <div class="champ"><label for="duree_minutes">Durée</label>
+        <select id="duree_minutes" name="duree_minutes">
+          {% for d in [30, 60, 90, 120] %}<option value="{{ d }}">{{ d }} min</option>{% endfor %}
+        </select>
+      </div>
+      <div class="champ"><label for="prix">Tarif en DH</label><input id="prix" name="prix" type="number" inputmode="numeric" min="0" step="10" value="200"></div>
+    </div>
+    <button class="btn btn--plein btn--large">Ajouter la prestation</button>
+  </form>
+</div>
+{% endblock %}

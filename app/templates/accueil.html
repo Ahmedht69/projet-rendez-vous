@@ -1,0 +1,212 @@
+{% from "_macros.html" import jour_long %}
+{% set A = url_for('static', filename='assets') %}
+{% set S = "(max-width: 639px) 166vw, (max-width: 1023px) 100vw, 50vw" %}
+<!doctype html>
+<html lang="fr" data-type="service" data-radius="soft" data-buttons="arrow" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PlaniRDV : rendez-vous en ligne au cabinet médical</title>
+<meta name="description" content="Trois praticiens, quatre consultations et les heures libres du lundi au samedi. Choisissez votre créneau, le cabinet confirme par e-mail.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="PlaniRDV : rendez-vous en ligne au cabinet médical">
+<meta property="og:description" content="Les heures libres de trois praticiens, du lundi au samedi, de 9 h à 18 h.">
+<meta property="og:image" content="{{ A }}/img/photo-f147415189-960.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{{ url_for('static', filename='img/logo.svg') }}" type="image/svg+xml">
+<meta name="theme-color" content="#f6f1e7">
+<meta name="site-kind" content="other">
+<meta name="page-type" content="service">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Instrument+Sans:wdth,wght@75..100,400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ A }}/system.css">
+<link rel="stylesheet" href="{{ A }}/ui/cards.css">
+<link rel="stylesheet" href="{{ A }}/motion/motion.css">
+<link rel="stylesheet" href="{{ A }}/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="{{ A }}/layout/layout.css">
+<link rel="stylesheet" href="{{ A }}/icons/icon.css">
+<style>
+:root {
+  --p-bg: #f6f1e7; --p-surface: #ebe3d4; --p-ink: #2b241e; --p-muted: #6a5f54;
+  --p-accent: #a3472b; --p-accent-ink: #ffffff; --p-action: #a3472b; --p-action-ink: #ffffff;
+  --p-inv-bg: #2b241e; --p-inv-surface: #37302a; --p-inv-ink: #f6f1e7; --p-inv-muted: #a29c94;
+  --p-inv-accent: #f6f1e7; --p-inv-accent-ink: #2b241e; --p-inv-action: #f6f1e7; --p-inv-action-ink: #2b241e;
+  --font-display: "Instrument Serif", Georgia, serif;
+  --font-text: "Instrument Sans", system-ui, sans-serif;
+  --display-weight: 400; --display-tracking: -0.012em; --display-tracking-xl: -0.016em; --ly-scale: 1.12;
+}
+.rows .rows__name small { display: block; font-weight: 400; color: var(--muted); font-size: var(--t-small); }
+.counter__photo { position: relative; overflow: hidden; height: min(560px, var(--ly-fit)); border-radius: var(--r-lg); background: var(--surface); }
+.counter__photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.people { list-style: none; margin: 0; padding: 0; }
+.people li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: var(--s-5); padding-block: var(--s-5); border-bottom: 1px solid var(--line); }
+.people b { font-family: var(--font-display); font-weight: 400; font-size: clamp(30px, 3.2vw, 44px); line-height: 1.05; letter-spacing: var(--display-tracking); }
+.people span { color: var(--muted); }
+@media (max-width: 479px) { .nav__actions .nav__link { display: none; } }
+/* sous 400px le bouton du haut ne tient plus à côté du logo : il reste dans le héros et dans le menu ouvert */
+@media (max-width: 399px) { .nav:not(.is-open) .nav__bar .nav__actions { display: none; } .nav:not(.is-open) .nav__bar .nav__actions + .nav__toggle { margin-left: auto; } .footer .closing__cta .btn--xl { white-space: normal; text-align: left; } }
+@media (max-width: 1023px) { .counter__photo { height: auto; aspect-ratio: 4 / 3; margin-top: var(--s-7); } }
+</style>
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="{{ A }}/moments/moments.js"><link rel="modulepreload" href="{{ A }}/moments/lib.js">
+<link rel="modulepreload" href="{{ A }}/moments/pinned-chapters/moment.js">
+</head>
+<body>
+<!-- type: service (site-kind other)
+     deal: hero split, nav nav-centre, close close-type, footer footer-columns, rhythm dark-band, buttons arrow, mark ring
+     palette flour-terracotta (the user's chosen "Carnet" direction: paper, ink, terracotta), type instrument-serif
+     moments: pinned-chapters on #etapes -->
+<header class="nav nav--centre">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Aller au contenu</a>
+    <a class="nav__logo" href="#top"><span class="mark" data-mark="ring" aria-hidden="true"></span>PlaniRDV</a>
+    <nav class="nav__links" aria-label="Navigation principale">
+      <div class="nav__item">
+        <a class="nav__link" href="#prestations">Consultations <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <div class="nav__menu">
+          <div class="wrap grid">
+            <div class="menu-col span-3">
+              <p class="t-label">Au cabinet</p>
+              {% for p in prestations[:3] %}<a href="#prestations">{{ p.nom }}<span>{{ p.duree_minutes }} min, {{ '%.0f'|format(p.prix) }} DH</span></a>{% endfor %}
+            </div>
+            <div class="menu-col span-3">
+              <p class="t-label">Le rendez-vous</p>
+              <a href="#etapes">Les trois étapes<span>Du choix à la confirmation</span></a>
+              <a href="#praticiens">Les praticiens<span>Et les heures d'ouverture</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="nav__item"><a class="nav__link" href="#etapes">Étapes</a></div>
+      <div class="nav__item"><a class="nav__link" href="#praticiens">Praticiens</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="nav__link" href="{{ url_for('auth.connexion') }}">Se connecter</a>
+      <a class="btn btn--primary" href="{{ url_for('auth.inscription') }}">Prendre rendez-vous</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero hero--split" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text grid hero__grid">
+      <div class="hero__text span-5">
+        <p class="hero__kicker"><span class="dot" aria-hidden="true"></span>Du lundi au samedi, de 9 h à 18 h</p>
+        <h1 id="hero-h">Rendez-vous en ligne au cabinet médical</h1>
+        <p class="hero__lead">Médecine générale, dermatologie et cardiologie : vous voyez les demi-heures libres de chaque praticien et vous en prenez une. La consultation générale est à 200 DH.</p>
+        <div class="btn-row">
+          <a class="btn btn--primary" href="{{ url_for('auth.inscription') }}">Prendre rendez-vous<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+          <a class="btn btn--secondary" href="#prestations">Voir les tarifs</a>
+        </div>
+      </div>
+      <div class="hero__media span-6 start-7">
+        <img src="{{ A }}/img/photo-f147415189-960.jpg" srcset="{{ A }}/img/photo-f147415189-500.jpg 500w, {{ A }}/img/photo-f147415189-960.jpg 960w" sizes="{{ S }}" width="960" height="722"
+             alt="Une salle de consultation : table d'examen, tensiomètre au mur et fauteuil" style="--ly-pos: 62% 55%" fetchpriority="high" data-source="library" data-subject="salle de consultation">
+        {% if prochain %}
+        <div class="ly-float">
+          <div class="ly-float__row"><span>Prochaine heure libre</span><span>{{ prochain.heure|replace(":", " h ") }}</span></div>
+          <div class="ly-float__title">{{ jour_long(prochain.jour) }}, {{ prochain.praticien.nom }}</div>
+        </div>
+        {% endif %}
+      </div>
+    </div></div>
+  </section>
+
+  <section class="section" id="prestations" aria-labelledby="prestations-h">
+    <div class="wrap grid grid--middle">
+      <div class="span-6">
+        <div class="section-head">
+          <h2 id="prestations-h">{{ prestations|length }} consultations. <span class="muted">La durée et le tarif sont écrits avant de réserver.</span></h2>
+        </div>
+        <ul class="rows">
+          {% for p in prestations %}
+          <li><span class="rows__name">{{ p.nom }}<small>{{ p.duree_minutes }} min{% if p.description %}, {{ p.description|lower }}{% endif %}</small></span><span class="rows__value">{{ '%.0f'|format(p.prix) }} DH</span></li>
+          {% endfor %}
+        </ul>
+      </div>
+      <div class="span-6 start-7">
+        <div class="counter__photo"><img src="{{ A }}/img/photo-f21172980-960.jpg" srcset="{{ A }}/img/photo-f21172980-500.jpg 500w, {{ A }}/img/photo-f21172980-960.jpg 960w" sizes="{{ S }}" width="960" height="720"
+             alt="Un stéthoscope posé sur un bureau en bois sombre" loading="lazy" data-source="library" data-subject="stéthoscope"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="etapes" style="--h: 2" data-moment="pinned-chapters" aria-labelledby="etapes-h">
+    <div class="wrap mo-pc__grid">
+      <div class="mo-pc__text">
+        <h2 id="etapes-h">Un rendez-vous en trois étapes</h2>
+        <ol class="mo-pc__steps">
+          <li class="mo-pc__step">
+            <h3>Vous choisissez la consultation</h3>
+            <p>Générale, suivi, bilan complet ou téléconsultation, puis le praticien qui vous suit.</p>
+            <figure class="mo-pc__visual"><img src="{{ A }}/img/photo-f134681297-960.jpg" alt="Un stéthoscope sur un fond gris clair" width="960" height="656"></figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>Vous prenez une heure libre</h3>
+            <p>Le carnet montre les demi-heures encore libres de ce praticien, jour par jour.</p>
+            <figure class="mo-pc__visual"><img src="{{ A }}/img/photo-f28806-960.jpg" alt="Un agenda papier ouvert sur une semaine, une ligne par heure" width="960" height="720"></figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>La confirmation arrive par e-mail</h3>
+            <p>Votre demande est confirmée par le cabinet. Vous pouvez annuler en ligne jusqu'à 2 h avant.</p>
+            <figure class="mo-pc__visual"><img src="{{ A }}/img/photo-f123205220-960.jpg" alt="Une salle d'attente claire, des fauteuils en bois le long du mur" width="960" height="720"></figure>
+          </li>
+        </ol>
+      </div>
+      <div class="mo-pc__visuals frame"></div>
+    </div>
+  </section>
+
+  <section class="section ground-inverse" id="praticiens" aria-labelledby="praticiens-h">
+    <div class="wrap grid grid--middle">
+      <div class="span-6">
+        <div class="section-head">
+          <h2 id="praticiens-h">{{ praticiens|length }} praticiens au cabinet</h2>
+          <p>Chacun a son propre carnet : vous voyez ses heures libres à lui.</p>
+        </div>
+        <ul class="people">
+          {% for p in praticiens %}<li><b>{{ p.nom }}</b><span>{{ p.specialite }}</span></li>{% endfor %}
+        </ul>
+        <p class="t-small" style="margin-top: var(--s-5)">Ouvert du lundi au samedi, de 9 h à 18 h. Fermé le dimanche.</p>
+      </div>
+      <div class="span-6 start-7">
+        <div class="counter__photo"><img src="{{ A }}/img/photo-f186238608-960.jpg" srcset="{{ A }}/img/photo-f186238608-500.jpg 500w, {{ A }}/img/photo-f186238608-960.jpg 960w" sizes="{{ S }}" width="960" height="641"
+             alt="Un bureau de médecin et, derrière la porte vitrée, une salle d'examen aux murs boisés" loading="lazy" data-source="library" data-subject="cabinet médical"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--type">
+      <div class="section-head">
+        <h2 id="close-h">Prendre rendez-vous</h2>
+        <p>Un compte patient en cinq champs, puis l'heure qui vous va.</p>
+      </div>
+      <a class="btn btn--primary btn--xl btn--wide" href="{{ url_for('auth.inscription') }}">Prendre rendez-vous<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="#top"><span class="mark" data-mark="ring" aria-hidden="true"></span>PlaniRDV</a>
+          <p class="footer__lede">Le carnet de rendez-vous en ligne d'un cabinet médical.</p>
+        </div>
+        <div class="span-2 start-7 footer__col"><h3>Cabinet</h3><ul><li><a href="#prestations">Consultations</a></li><li><a href="#praticiens">Praticiens</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Rendez-vous</h3><ul><li><a href="#etapes">Étapes</a></li><li><a href="{{ url_for('auth.inscription') }}">Créer un compte</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Compte</h3><ul><li><a href="{{ url_for('auth.connexion') }}">Se connecter</a></li><li><a href="mailto:contact@planirdv.example">Écrire au cabinet</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 PlaniRDV</span>
+        <details class="credits"><summary>Photographies via Wikimedia Commons</summary><p>Salle de consultation par Harrison Keely (CC BY 4.0) ; stéthoscope sur bois par Tama998 (CC0) ; stéthoscope sur gris par Jacek Halicki (CC BY-SA 4.0) ; agenda par M.Minderhoud (CC BY-SA 3.0) ; salle d'attente par Infrogmation of New Orleans (CC BY-SA 4.0) ; cabinet par Shixart1985 (CC BY 2.0).</p></details>
+      </div>
+    </div>
+  </div>
+</footer>
+<script type="module" src="{{ A }}/system.js"></script>
+<script type="module" src="{{ A }}/motion/motion.js"></script>
+<script type="module" src="{{ A }}/layout/layout.js"></script>
+</body>
+</html>

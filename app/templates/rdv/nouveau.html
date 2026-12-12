@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% from "_macros.html" import fleche %}
+{% block titre %}Prendre rendez-vous{% endblock %}
+{% block contenu %}
+<div class="tete">
+  <div>
+    <p class="surtitre">Cabinet ouvert du lundi au samedi, de 9 h à 18 h</p>
+    <h1>Prendre rendez-vous</h1>
+  </div>
+  <a class="btn" href="{{ url_for('rdv.mes_rendez_vous') }}">Retour au carnet</a>
+</div>
+
+<form method="post" id="form-rdv" class="reserver">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="heure" id="heure" value="{{ valeurs.heure }}">
+  <input type="hidden" name="jour" id="jour" value="{{ valeurs.jour }}">
+
+  <div>
+    <fieldset class="etape" style="border:0;margin:0 0 36px;padding:0 0 36px">
+      <legend class="etape__titre"><span class="no">1</span><h2>La prestation</h2></legend>
+      <ul class="choix">
+        {% for p in prestations %}
+        <li><label>
+          <input type="radio" name="prestation_id" value="{{ p.id }}" data-prix="{{ '%.0f'|format(p.prix) }}" data-nom="{{ p.nom }}" data-duree="{{ p.duree_minutes }}"
+            {{ 'checked' if valeurs.prestation_id == p.id|string }} required>
+          <span><strong>{{ p.nom }}</strong><small>{{ p.duree_minutes }} min{% if p.description %} · {{ p.description }}{% endif %}</small></span>
+          <span class="prix">{{ '%.0f'|format(p.prix) }} DH</span>
+        </label></li>
+        {% endfor %}
+      </ul>
+    </fieldset>
+
+    <fieldset class="etape" style="border:0;margin:0 0 36px;padding:0 0 36px">
+      <legend class="etape__titre"><span class="no">2</span><h2>Le praticien</h2></legend>
+      <ul class="choix-2">
+        {% for p in praticiens %}
+        <li><label>
+          <input type="radio" name="praticien_id" value="{{ p.id }}" data-nom="{{ p.nom }}" {{ 'checked' if valeurs.praticien_id == p.id|string }} required>
+          <span class="nom">{{ p.nom }}</span>
+          <small>{{ p.specialite }}</small>
+        </label></li>
+        {% endfor %}
+      </ul>
+    </fieldset>
+
+    <div class="etape">
+      <div class="etape__titre"><span class="no">3</span><h2>Le jour et l'heure</h2></div>
+      <div class="jours-nav">
+        <span class="label" id="mois-affiche"></span>
+        <span>
+          <button type="button" class="btn btn--petit" id="sem-prec" aria-label="Semaine précédente">←</button>
+          <button type="button" class="btn btn--petit" id="sem-suiv" aria-label="Semaine suivante">→</button>
+        </span>
+      </div>
+      <div class="jours" id="jours" role="group" aria-label="Jours"></div>
+      <div id="creneaux" aria-live="polite"><p class="creneaux-vide">Choisissez une prestation et un praticien : les heures libres s'affichent ici.</p></div>
+    </div>
+
+    <div class="etape">
+      <div class="etape__titre"><span class="no">4</span><h2>Le motif</h2></div>
+      <div class="champ">
+        <label for="motif">Ce que vous voulez dire au praticien <span class="muted">(facultatif)</span></label>
+        <textarea id="motif" name="motif" maxlength="255">{{ valeurs.motif }}</textarea>
+      </div>
+    </div>
+  </div>
+
+  <aside class="ticket" aria-label="Récapitulatif">
+    <h2>Votre demande</h2>
+    <dl>
+      <dt>Prestation</dt><dd id="r-prestation">—</dd>
+      <dt>Praticien</dt><dd id="r-praticien">—</dd>
+      <dt>Jour</dt><dd id="r-date">—</dd>
+      <dt>Heure</dt><dd id="r-heure">—</dd>
+      <div class="total" style="display:contents"><dt>Tarif</dt><dd id="r-prix">—</dd></div>
+    </dl>
+    <button class="btn btn--plein btn--large" id="valider" disabled>Envoyer la demande {{ fleche() }}</button>
+    <p class="note">Le cabinet confirme par e-mail. Annulation en ligne jusqu'à 2 h avant l'heure.</p>
+  </aside>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const form = $("form-rdv"), zone = $("creneaux"), heure = $("heure"), jour = $("jour"), valider = $("valider");
+  const JOURS = ["dim.", "lun.", "mar.", "mer.", "jeu.", "ven.", "sam."];
+  const aujourdhui = new Date("{{ aujourdhui }}T00:00");
+  const iso = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  let debutSemaine = lundi(jour.value ? new Date(jour.value + "T00:00") : aujourdhui);
+
+  function lundi(d) { const r = new Date(d); r.setDate(r.getDate() - ((r.getDay() + 6) % 7)); return r; }
+  const choisi = (nom) => form.querySelector('input[name="' + nom + '"]:checked');
+
+  function dessinerJours() {
+    const grille = $("jours");
+    grille.innerHTML = "";
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(debutSemaine); d.setDate(d.getDate() + i);
+      const b = document.createElement("button");
+      b.type = "button";
+      b.innerHTML = "<span>" + JOURS[d.getDay()] + "</span><b>" + d.getDate() + "</b>";
+      b.disabled = d < aujourdhui || d.getDay() === 0;
+      b.setAttribute("aria-pressed", iso(d) === jour.value ? "true" : "false");
+      b.setAttribute("aria-label", d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }));
+      b.onclick = () => { jour.value = iso(d); heure.value = ""; dessinerJours(); charger(); };
+      grille.appendChild(b);
+    }
+    $("mois-affiche").textContent = debutSemaine.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+    $("sem-prec").disabled = debutSemaine <= lundi(aujourdhui);
+  }
+  $("sem-prec").onclick = () => { debutSemaine.setDate(debutSemaine.getDate() - 7); dessinerJours(); };
+  $("sem-suiv").onclick = () => { debutSemaine.setDate(debutSemaine.getDate() + 7); dessinerJours(); };
+
+  function recap() {
+    const p = choisi("prestation_id"), m = choisi("praticien_id");
+    $("r-prestation").textContent = p ? p.dataset.nom : "—";
+    $("r-praticien").textContent = m ? m.dataset.nom : "—";
+    $("r-date").textContent = jour.value ? new Date(jour.value + "T00:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "long" }) : "—";
+    $("r-heure").textContent = heure.value || "—";
+    $("r-prix").textContent = p ? p.dataset.prix + " DH" : "—";
+    valider.disabled = !(p && m && jour.value && heure.value);
+  }
+
+  function message(t) { zone.innerHTML = '<p class="creneaux-vide">' + t + "</p>"; }
+
+  async function charger() {
+    const p = choisi("prestation_id"), m = choisi("praticien_id");
+    recap();
+    if (!(p && m)) return message("Choisissez une prestation et un praticien : les heures libres s'affichent ici.");
+    if (!jour.value) return message("Choisissez un jour dans la semaine ci-dessus.");
+    const params = new URLSearchParams({ jour: jour.value, praticien_id: m.value, prestation_id: p.value });
+    const rep = await fetch("{{ url_for('api.creneaux') }}?" + params);
+    const data = await rep.json();
+    if (!data.creneaux || data.creneaux.length === 0) { heure.value = ""; recap(); return message("Plus aucune heure libre ce jour-là avec ce praticien. Essayez le jour suivant."); }
+    const grille = document.createElement("div");
+    grille.className = "creneaux";
+    data.creneaux.forEach((h) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "creneau"; b.textContent = h;
+      b.setAttribute("aria-pressed", h === heure.value ? "true" : "false");
+      b.onclick = () => {
+        grille.querySelectorAll(".creneau").forEach((x) => x.setAttribute("aria-pressed", "false"));
+        b.setAttribute("aria-pressed", "true"); heure.value = h; recap();
+      };
+      grille.appendChild(b);
+    });
+    if (!data.creneaux.includes(heure.value)) heure.value = "";
+    zone.innerHTML = ""; zone.appendChild(grille); recap();
+  }
+
+  form.querySelectorAll('input[type="radio"]').forEach((el) => el.addEventListener("change", charger));
+  dessinerJours();
+  charger();
+})();
+</script>
+{% endblock %}

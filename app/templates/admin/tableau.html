@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "_macros.html" import statut, jour_court, jour_long %}
+{% block titre %}La semaine du cabinet{% endblock %}
+{% block contenu %}
+{% set noms = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."] %}
+<div class="tete">
+  <div>
+    <p class="surtitre">{{ jour_long(semaine[0][0]) }}</p>
+    <h1>La semaine du cabinet</h1>
+  </div>
+  <a class="btn" href="{{ url_for('admin.liste_rendez_vous', statut='en_attente') }}">Traiter les demandes</a>
+</div>
+
+<div class="chiffres" aria-label="Chiffres du cabinet">
+  <div class="chiffre"><b>{{ stats.du_jour }}</b><span>rendez-vous aujourd'hui</span></div>
+  <div class="chiffre {{ 'alerte' if stats.en_attente }}"><b>{{ stats.en_attente }}</b><span>demandes à confirmer</span></div>
+  <div class="chiffre"><b>{{ stats.a_venir }}</b><span>rendez-vous à venir</span></div>
+  <div class="chiffre"><b>{{ nb_clients }}</b><span>patients inscrits</span></div>
+  <div class="chiffre"><b>{{ stats.taux_annulation|string|replace(".", ",") }} %</b><span>d'annulations</span></div>
+</div>
+
+<div class="semaine" aria-label="Les sept prochains jours">
+  {% for jour, rdvs in semaine %}
+  {% set ferme = jour.weekday() not in jours_ouvres %}
+  <div class="semaine__jour {{ 'auj' if loop.first }} {{ 'ferme' if ferme }}">
+    <div class="semaine__tete"><span>{{ noms[jour.weekday()] }}{% if loop.first %} · aujourd'hui{% endif %}</span><b>{{ jour.day }}</b></div>
+    {% for r in rdvs %}
+    <a class="entree {{ r.statut }}" href="{{ url_for('admin.liste_rendez_vous', praticien_id=r.praticien_id) }}" style="text-decoration:none">
+      <b>{{ r.debut.strftime("%H:%M") }}</b> {{ r.client.nom_complet }}
+      <span>{{ r.prestation.nom }} · {{ r.praticien.nom|replace("Dr. ", "Dr ") }}</span>
+    </a>
+    {% else %}
+    {% if ferme %}<p class="small muted" style="padding:10px">Fermé</p>{% endif %}
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+<p class="small muted" style="margin-top:10px"><span class="statut statut-confirme">Confirmé</span> &nbsp; <span class="statut statut-en_attente">En attente</span></p>
+
+<div class="grille-admin bloc">
+  <div>
+    <div class="bloc-tete"><h2>À confirmer en premier</h2><a class="small" href="{{ url_for('admin.liste_rendez_vous') }}">Ouvrir le registre</a></div>
+    {% set attente = prochains|selectattr("statut", "equalto", "en_attente")|list %}
+    {% if attente %}
+    <ul class="lignes">
+      {% for r in attente %}
+      <li class="ligne">
+        <span class="ligne__heure">{{ r.debut.strftime("%H:%M") }}<span>{{ jour_court(r.debut) }}</span></span>
+        <div class="ligne__quoi"><strong>{{ r.client.nom_complet }}</strong><p>{{ r.prestation.nom }} avec {{ r.praticien.nom }}</p></div>
+        <form method="post" action="{{ url_for('admin.modifier_statut', rdv_id=r.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="statut" value="annule">
+          <button class="lien-btn">Refuser</button>
+        </form>
+        <form method="post" action="{{ url_for('admin.modifier_statut', rdv_id=r.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="statut" value="confirme">
+          <button class="btn btn--plein btn--petit">Confirmer</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted" style="padding:18px 0">Aucune demande en attente parmi les prochains rendez-vous.</p>
+    {% endif %}
+  </div>
+
+  <div>
+    <div class="bloc-tete"><h2>Par statut</h2><span class="small muted">{{ stats.total }} au total</span></div>
+    {% set total = stats.total or 1 %}
+    <ul class="repartition">
+      {% for code, libelle, couleur in [("confirme", "Confirmés", "var(--ok)"), ("en_attente", "En attente", "var(--wait)"), ("termine", "Terminés", "var(--p-ink)"), ("annule", "Annulés", "var(--off)")] %}
+      {% set n = stats.par_statut.get(code, 0) %}
+      <li style="color:{{ couleur }}">
+        <span style="color:var(--p-ink)">{{ libelle }}</span><b style="color:var(--p-ink);font-weight:500">{{ n }}</b>
+        <span class="barre"><i style="width:{{ (100 * n / total)|round(1) }}%"></i></span>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endblock %}

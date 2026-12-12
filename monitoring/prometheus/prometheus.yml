@@ -1,0 +1,30 @@
+# Prometheus : collecte des métriques de PlaniRDV et évaluation des règles d'alerte
+global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+  external_labels:
+    projet: planirdv
+
+rule_files:
+  - alertes.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
+scrape_configs:
+  - job_name: planirdv
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["app:5000"]
+        labels:
+          service: application
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: alertmanager
+    static_configs:
+      - targets: ["alertmanager:9093"]

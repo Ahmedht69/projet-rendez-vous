@@ -1,0 +1,62 @@
+# Règles d'alerte de PlaniRDV
+groups:
+  - name: disponibilite
+    rules:
+      - alert: ApplicationIndisponible
+        expr: up{job="planirdv"} == 0
+        for: 30s
+        labels:
+          severite: critique
+        annotations:
+          resume: "PlaniRDV ne répond plus"
+          description: "Prometheus n'arrive plus à collecter {{ $labels.instance }} depuis 30 secondes."
+
+      - alert: BaseDeDonneesIndisponible
+        expr: planirdv_base_disponible == 0
+        for: 30s
+        labels:
+          severite: critique
+        annotations:
+          resume: "La base PostgreSQL ne répond plus"
+          description: "L'application n'arrive plus à interroger sa base de données."
+
+  - name: performances
+    rules:
+      - alert: TauxErreursEleve
+        expr: |
+          sum(rate(planirdv_http_requetes_total{statut=~"5.."}[2m]))
+            / sum(rate(planirdv_http_requetes_total[2m])) > 0.05
+        for: 1m
+        labels:
+          severite: critique
+        annotations:
+          resume: "Plus de 5 % de réponses en erreur 5xx"
+          description: "Taux d'erreurs actuel : {{ $value | humanizePercentage }} sur les 2 dernières minutes."
+
+      - alert: LatenceElevee
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(planirdv_http_duree_secondes_bucket[5m]))) > 1
+        for: 1m
+        labels:
+          severite: avertissement
+        annotations:
+          resume: "95 % des requêtes dépassent 1 seconde"
+          description: "Le 95e centile du temps de réponse est de {{ $value | humanizeDuration }}."
+
+  - name: metier
+    rules:
+      - alert: EchecsConnexionNombreux
+        expr: sum(increase(planirdv_connexions_total{resultat="echec"}[5m])) > 5
+        labels:
+          severite: avertissement
+        annotations:
+          resume: "Nombreuses connexions échouées"
+          description: "{{ $value | printf \"%.0f\" }} échecs de connexion en 5 minutes : possible tentative d'intrusion."
+
+      - alert: PicAnnulations
+        expr: sum(increase(planirdv_rdv_annules_total[10m])) > 5
+        labels:
+          severite: avertissement
+        annotations:
+          resume: "Pic d'annulations de rendez-vous"
+          description: "{{ $value | printf \"%.0f\" }} rendez-vous annulés en 10 minutes."
