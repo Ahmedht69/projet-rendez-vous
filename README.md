@@ -86,7 +86,7 @@ python run.py
 
 Les alertes critiques partent vers `astreinte@planirdv.local`, les autres vers `exploitation@planirdv.local` ; on les lit dans Mailpit.
 
-### Déclencher les alertes pendant une démo
+### Déclencher les alertes
 
 ```bash
 python scripts/generer_trafic.py --duree 180 --erreurs      # TauxErreursEleve
